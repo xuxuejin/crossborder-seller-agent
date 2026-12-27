@@ -1,3 +1,6 @@
+from collections.abc import AsyncIterator
+
+from fastapi import Request
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -14,7 +17,7 @@ def create_db_resources(
     return engine, session_factory
 
 
-async def get_db_session(request):
+async def get_db_session(request: Request) -> AsyncIterator[AsyncSession]:
     session_factory = request.app.state.db_session_factory
-    async with session_factory as session:
+    async with session_factory() as session:
         yield session
