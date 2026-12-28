@@ -13,7 +13,7 @@ class HealthCheckTests(unittest.TestCase):
         app = create_app(settings)
 
         with TestClient(app) as client:
-            response = client.get("/api/health")
+            response = client.get("/health/live")
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "ok"})
