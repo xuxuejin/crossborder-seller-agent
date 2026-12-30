@@ -14,7 +14,6 @@ class SourceItem(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, comment="主键ID")
 
-    # 分组与来源
     parent_sku: Mapped[str | None] = mapped_column(
         String(128),
         index=True,
@@ -28,12 +27,17 @@ class SourceItem(Base):
     )
     source_url: Mapped[str | None] = mapped_column(Text, comment="来源商品页面链接")
 
-    # 核心展示与价格库存
     category_path: Mapped[str | None] = mapped_column(
         String(500), comment="类目路径，如 家具 / 卧室家具 / 床垫"
     )
     title: Mapped[str] = mapped_column(String(500), comment="商品原始标题")
     price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), comment="商品单价")
+    original_price: Mapped[Decimal | None] = mapped_column(
+        Numeric(12, 2), comment="商品原价"
+    )
+    discount: Mapped[Decimal | None] = mapped_column(
+        Numeric(5, 2), comment="商品折扣百分比"
+    )
     shipping_fee: Mapped[Decimal | None] = mapped_column(
         Numeric(12, 2), comment="预估运费"
     )
@@ -76,36 +80,18 @@ class SourceItem(Base):
         default=dict,
         comment="其他基础信息JSON（产地、产品类型、颜色、材质、风格、床垫尺寸、适用场景等）",
     )
+    product_description: Mapped[str | None] = mapped_column(Text, comment="产品描述")
     product_features: Mapped[list[str]] = mapped_column(
         JSON,
         default=list,
         comment="产品特点/卖点列表",
     )
 
-    # 图片与素材包（异步处理）
+    # 图片与素材包
     preview_images: Mapped[list[str]] = mapped_column(
         JSON,
         default=list,
         comment="页面展示的预览图URL列表（小图，插件直接抓取）",
-    )
-    asset_package_url: Mapped[str | None] = mapped_column(
-        Text,
-        comment="大健等平台的原始素材包下载链接",
-    )
-    oss_images: Mapped[list[str]] = mapped_column(
-        JSON,
-        default=list,
-        comment="后台异步下载解压并上传OSS后的高清图片URL列表",
-    )
-    media_status: Mapped[str] = mapped_column(
-        String(32),
-        default="none",
-        index=True,
-        comment="图片处理状态：none(无素材包)/pending(待处理)/processing(处理中)/ready(已就绪)/failed(失败)",
-    )
-    media_error: Mapped[str | None] = mapped_column(
-        Text,
-        comment="素材包下载或上传OSS失败时的错误信息",
     )
 
     # 原始快照兜底
