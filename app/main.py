@@ -23,7 +23,7 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
         debug=settings.debug,
         lifespan=build_lifespan(settings),
     )
-    # app.state.settings = settings
+    app.state.settings = settings
 
     if settings.cors_origins:
         app.add_middleware(

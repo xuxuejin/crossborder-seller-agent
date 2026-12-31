@@ -1,5 +1,5 @@
 """SQLAlchemy models."""
 
-from app.models import product
+from app.models import product, user
 
-__all__ = ["product"]
+__all__ = ["product", "user"]

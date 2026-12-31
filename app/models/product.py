@@ -12,7 +12,7 @@ class SourceItem(Base):
 
     __tablename__ = "source_items"
 
-    id: Mapped[int] = mapped_column(primary_key=True, comment="主键ID")
+    # id: Mapped[int] = mapped_column(primary_key=True, comment="主键ID")
 
     parent_sku: Mapped[str | None] = mapped_column(
         String(128),
@@ -106,7 +106,7 @@ class ListingDraft(Base):
 
     __tablename__ = "listing_drafts"
 
-    id: Mapped[int] = mapped_column(primary_key=True, comment="主键ID")
+    # id: Mapped[int] = mapped_column(primary_key=True, comment="主键ID")
     source_item_id: Mapped[int] = mapped_column(
         ForeignKey("source_items.id", ondelete="CASCADE"),
         index=True,

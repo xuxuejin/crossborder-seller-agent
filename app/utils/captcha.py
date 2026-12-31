@@ -7,15 +7,26 @@ import uuid
 from PIL import Image, ImageDraw, ImageFont
 from redis.asyncio import Redis
 
+from app.core.constants import (
+    CAPTCHA_CODE_LENGTH,
+    DEFAULT_CAPTCHA_EXPIRE_SECONDS,
+    DEFAULT_CAPTCHA_KEY_PREFIX,
+)
+
 
 class Captcha:
-    def __init__(self, store: Redis, key_prefix="captcha:", expire=60):
+    def __init__(
+        self,
+        store: Redis,
+        key_prefix=DEFAULT_CAPTCHA_KEY_PREFIX,
+        expire=DEFAULT_CAPTCHA_EXPIRE_SECONDS,
+    ):
         """
         初始化 Captcha 实例。
         """
         self.width = 120
         self.height = 40
-        self.code_length = 4
+        self.code_length = CAPTCHA_CODE_LENGTH
         self.key_prefix = key_prefix
         self.expire = expire
         self.store = store

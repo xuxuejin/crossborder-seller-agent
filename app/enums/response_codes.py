@@ -26,14 +26,12 @@ class BizCode(IntEnum):
     # 通用错误码（例如参数错误）
     INVALID_PARAMS = 1001  # 无效参数
     CAPTCHA_ERROR = 1002  # 验证码错误
-    # 商品重复
-    SOURCE_ITEM_ALREADY_EXISTS = 1003
+    SOURCE_ITEM_ALREADY_EXISTS = 1003  # 商品重复
     # 用户相关错误
     USER_NOT_FOUND = 2001  # 用户未找到
     USER_DISABLED = 2002  # 用户已禁用
     USER_OR_PASSWORD_ERROR = 2003  # 用户或密码错误
-    # 部门相关错误
-    DEPARTMENT_NOT_FOUND = 2004
+    USER_CONFLICT_ERROR = 2004  # 用户已经存在
     # Token 错误
     TOKEN_INVALID = 3001  # Token 无效
     TOKEN_EXPIRED = 3002  # Token 过期

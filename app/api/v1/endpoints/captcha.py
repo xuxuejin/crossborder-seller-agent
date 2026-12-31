@@ -5,6 +5,10 @@ from fastapi.routing import APIRouter
 from redis import RedisError
 
 from app.clients.redis import RedisDep
+from app.core.constants import (
+    DEFAULT_CAPTCHA_EXPIRE_SECONDS,
+    DEFAULT_CAPTCHA_KEY_PREFIX,
+)
 from app.enums.response_codes import BizCode
 from app.schemas.shared import ApiResponse
 from app.utils.captcha import Captcha
@@ -14,9 +18,6 @@ router = APIRouter(prefix="/captcha", tags=["captcha"])
 
 
 logger = logging.getLogger(__name__)
-
-DEFAULT_CAPTCHA_KEY_PREFIX = "captcha:"
-DEFAULT_CAPTCHA_EXPIRE_SECONDS = 120
 
 
 @router.get("")
