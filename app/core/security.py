@@ -18,39 +18,43 @@ class AccessTokenClaims(BaseModel):
     type: Literal["access"]
 
 
-def create_access_token(*, subject: str, settings: Settings) -> str:
-    """创建 JWT access token。"""
-    now = datetime.now(UTC)
+class JWTService:
+    def __init__(self, settings: Settings):
+        self.secret_key = settings.secret_key
+        self.algorithm = settings.jwt_algorithm
+        self.access_token_expire_minutes = settings.access_token_expire_minutes
 
-    payload = {
-        "sub": subject,
-        "iat": now,
-        "exp": now + timedelta(minutes=settings.access_token_expire_minutes),
-        "type": "access",
-    }
+    def create_access_token(self, *, subject: str) -> str:
+        """创建 JWT access token。"""
+        now = datetime.now(UTC)
 
-    return jwt.encode(
-        payload,
-        settings.secret_key,
-        algorithm=settings.jwt_algorithm,
-    )
+        payload = {
+            "sub": subject,
+            "iat": now,
+            "exp": now + timedelta(minutes=self.access_token_expire_minutes),
+            "type": "access",
+        }
 
-
-def decode_access_token(
-    token: str,
-    *,
-    settings: Settings,
-) -> AccessTokenClaims:
-    """验证 JWT 签名和有效期，并返回标准化后的 claims。"""
-    try:
-        payload = jwt.decode(
-            token,
-            settings.secret_key,
-            algorithms=[settings.jwt_algorithm],
-            options={
-                "require": ["sub", "iat", "exp"],
-            },
+        return jwt.encode(
+            payload,
+            self.secret_key,
+            algorithm=self.algorithm,
         )
-        return AccessTokenClaims.model_validate(payload)
-    except (jwt.InvalidTokenError, ValidationError) as exc:
-        raise InvalidAccessTokenError from exc
+
+    def decode_access_token(
+        self,
+        token: str,
+    ) -> AccessTokenClaims:
+        """验证 JWT 签名和有效期，并返回标准化后的 claims。"""
+        try:
+            payload = jwt.decode(
+                token,
+                self.secret_key,
+                algorithms=[self.algorithm],
+                options={
+                    "require": ["sub", "iat", "exp"],
+                },
+            )
+            return AccessTokenClaims.model_validate(payload)
+        except (jwt.InvalidTokenError, ValidationError) as exc:
+            raise InvalidAccessTokenError from exc

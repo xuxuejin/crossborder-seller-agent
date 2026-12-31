@@ -40,7 +40,7 @@ class ProductIngestIn(BaseModel):
     raw_payload: dict[str, Any] | None = None
 
 
-class SourceItemRead(BaseModel):
+class SourceItemOut(BaseModel):
     sku: str
     source_platform: str
     title: str

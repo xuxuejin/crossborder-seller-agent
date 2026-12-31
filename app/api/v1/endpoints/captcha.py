@@ -5,11 +5,12 @@ from fastapi.routing import APIRouter
 from redis import RedisError
 
 from app.clients.redis import RedisDep
+from app.core.codes import BizCode
 from app.core.constants import (
     DEFAULT_CAPTCHA_EXPIRE_SECONDS,
     DEFAULT_CAPTCHA_KEY_PREFIX,
 )
-from app.enums.response_codes import BizCode
+from app.schemas.captcha import CaptchaOut
 from app.schemas.shared import ApiResponse
 from app.utils.captcha import Captcha
 from app.utils.rate_limit import rate_limit
@@ -20,7 +21,7 @@ router = APIRouter(prefix="/captcha", tags=["captcha"])
 logger = logging.getLogger(__name__)
 
 
-@router.get("")
+@router.get("", response_model=ApiResponse[CaptchaOut])
 @rate_limit(times=5, seconds=60, scope="captcha:get")
 async def get_captcha(redis_client: RedisDep):
     """
@@ -47,8 +48,8 @@ async def get_captcha(redis_client: RedisDep):
             detail="Failed to generate captcha",
         )
 
-    return ApiResponse(
+    return ApiResponse[CaptchaOut](
         code=BizCode.SUCCESS,
         message="成功",
-        data={"img": base64_data, "uuid": captcha_id},
+        data=CaptchaOut(img=base64_data, uuid=captcha_id),
     )

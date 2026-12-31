@@ -1,33 +1,49 @@
+from collections.abc import Sequence
+
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions.products import SourceItemAlreadyExistsError
 from app.models.product import SourceItem
 from app.schemas.product import ProductIngestIn
 
 
-class DuplicateSourceItemError(Exception):
-    pass
-
-
 async def create_source_item(data: ProductIngestIn, session: AsyncSession):
-
+    # 1. 转换 Pydantic 数据
     payload = data.model_dump(mode="json")
-    payload["preview_images"] = [
-        img.model_dump(mode="json") for img in data.preview_images
-    ]
 
-    async with session.begin():
-        stmt = select(SourceItem).where(
-            SourceItem.source_platform == data.source_platform,
-            SourceItem.sku == data.sku,
-        )
-        existing_item = await session.scalar(stmt)
+    # 2. 检查商品是否已经存在
+    stmt = select(SourceItem).where(
+        SourceItem.source_platform == data.source_platform,
+        SourceItem.sku == data.sku,
+    )
 
-        if existing_item is not None:
-            raise DuplicateSourceItemError
+    existing_item = await session.scalar(stmt)
 
-        product = SourceItem(**payload)
+    if existing_item is not None:
+        raise SourceItemAlreadyExistsError
+
+    # 4. 创建商品
+    product = SourceItem(**payload)
+
+    try:
         session.add(product)
         await session.flush()
+        await session.commit()
 
+    except IntegrityError as exc:
+        await session.rollback()
+        raise SourceItemAlreadyExistsError() from exc
+
+    # 6. 事务提交成功后返回 ORM 对象
     return product
+
+
+async def get_source_items(
+    session: AsyncSession,
+) -> Sequence[SourceItem]:
+    stmt = select(SourceItem)
+    result = await session.scalars(stmt)
+
+    return result.all()

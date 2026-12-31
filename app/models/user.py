@@ -21,7 +21,7 @@ class User(Base):
 
     # 联系方式
     phone_number: Mapped[str | None] = mapped_column(
-        String(32), unique=True, index=True, nullable=False, comment="手机号"
+        String(32), unique=True, index=True, nullable=True, comment="手机号"
     )
     email: Mapped[str] = mapped_column(
         String(64), unique=True, index=True, nullable=False, comment="用户邮箱"

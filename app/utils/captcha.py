@@ -1,6 +1,7 @@
 import base64
 import io
 import random
+import secrets
 import string
 import uuid
 
@@ -34,7 +35,8 @@ class Captcha:
     def _generate_random_code(self):
         """生成随机验证码字符串（大写字母 + 数字）"""
         characters = string.ascii_uppercase + string.digits
-        return "".join(random.choices(characters, k=self.code_length))
+        # return "".join(random.choices(characters, k=self.code_length))
+        return "".join(secrets.choice(characters) for _ in range(self.code_length))
 
     def _add_noise(self, draw):
         """添加噪点和干扰线"""
@@ -99,13 +101,21 @@ class Captcha:
 
         return captcha_id, base64_data
 
-    async def verify_captcha(self, captcha_id, user_code):
-        stored_code = await self.store.get(f"{self.key_prefix}{captcha_id}")
+    # async def verify_captcha(self, captcha_id, user_code):
+    #     stored_code = await self.store.get(f"{self.key_prefix}{captcha_id}")
 
-        if not stored_code:
+    #     if not stored_code:
+    #         return False
+
+    #     # 删掉验证码
+    #     await self.store.delete(f"{self.key_prefix}{captcha_id}")
+
+    #     return stored_code.upper() == user_code.upper()
+
+    async def verify_captcha(self, captcha_id: str, user_code: str) -> bool:
+        stored_code = await self.store.getdel(f"{self.key_prefix}{captcha_id}")
+
+        if stored_code is None:
             return False
-
-        # 删掉验证码
-        await self.store.delete(f"{self.key_prefix}{captcha_id}")
 
         return stored_code.upper() == user_code.upper()

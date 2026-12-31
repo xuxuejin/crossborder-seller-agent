@@ -1,9 +1,9 @@
 from fastapi import APIRouter
 
-from app.api.dependencies import SettingsDep
 from app.clients.redis import RedisDep
+from app.core.codes import BizCode
+from app.core.dependencies import JWTDep
 from app.db.session import SessionDep
-from app.enums.response_codes import BizCode
 from app.schemas.auth import LoginIngestIn, RegisterIngestIn, TokenOut
 from app.schemas.shared import ApiResponse
 from app.schemas.user import UserOut
@@ -17,14 +17,9 @@ async def user_login(
     payload: LoginIngestIn,
     redis_client: RedisDep,
     session: SessionDep,
-    settings: SettingsDep,
+    jwt_service: JWTDep,
 ) -> ApiResponse[TokenOut]:
-    access_token = await login_action(
-        payload,
-        redis_client,
-        session,
-        settings,
-    )
+    access_token = await login_action(payload, redis_client, session, jwt_service)
 
     return ApiResponse[TokenOut](
         code=BizCode.SUCCESS,
@@ -33,10 +28,8 @@ async def user_login(
     )
 
 
-@router.post(
-    "/register",
-)
+@router.post("/register", response_model=ApiResponse[UserOut])
 async def user_register(payload: RegisterIngestIn, session: SessionDep) -> ApiResponse:
     user_info = await register_action(payload, session)
-    user_dict = UserOut.model_validate(user_info).model_dump()
-    return ApiResponse(code=0, message="success", data=user_dict)
+    user_dict = UserOut.model_validate(user_info)
+    return ApiResponse(code=BizCode.SUCCESS, message="success", data=user_dict)

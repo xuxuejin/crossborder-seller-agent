@@ -1,7 +1,7 @@
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import JSON, ForeignKey, Numeric, String, Text
+from sqlalchemy import JSON, ForeignKey, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -12,7 +12,13 @@ class SourceItem(Base):
 
     __tablename__ = "source_items"
 
-    # id: Mapped[int] = mapped_column(primary_key=True, comment="主键ID")
+    __table_args__ = (
+        UniqueConstraint(
+            "source_platform",
+            "sku",
+            name="uq_source_item_platform_sku",
+        ),
+    )
 
     parent_sku: Mapped[str | None] = mapped_column(
         String(128),
