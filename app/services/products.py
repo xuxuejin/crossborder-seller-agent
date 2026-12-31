@@ -10,15 +10,7 @@ class DuplicateSourceItemError(Exception):
 
 
 async def create_source_item(data: ProductIngestIn, session: AsyncSession):
-    # product = SourceItem(
-    #     sku=data.sku,
-    #     source_platform=data.source_platform,
-    #     title=data.title,
-    #     parent_sku=data.parent_sku,
-    #     source_url=data.source_url,
-    #     price=data.price,
-    #     currency=data.currency,
-    # )
+
     payload = data.model_dump(mode="json")
     payload["preview_images"] = [
         img.model_dump(mode="json") for img in data.preview_images
