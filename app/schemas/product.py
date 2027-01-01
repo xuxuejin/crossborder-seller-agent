@@ -1,15 +1,17 @@
 from decimal import Decimal
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
+
+from app.schemas.base import BaseSchema
 
 
-class PreviewImageIn(BaseModel):
+class PreviewImageIn(BaseSchema):
     name: str | None = None
     url: str = Field(min_length=1)
 
 
-class ProductIngestIn(BaseModel):
+class ProductIngestIn(BaseSchema):
     parent_sku: str | None = Field(default=None, max_length=128)
     sku: str = Field(min_length=1, max_length=128)
     source_platform: str = Field(min_length=1, max_length=32)
@@ -40,11 +42,9 @@ class ProductIngestIn(BaseModel):
     raw_payload: dict[str, Any] | None = None
 
 
-class SourceItemOut(BaseModel):
+class SourceItemOut(BaseSchema):
     sku: str
     source_platform: str
     title: str
     price: Decimal | None
     currency: str
-
-    model_config = ConfigDict(from_attributes=True)

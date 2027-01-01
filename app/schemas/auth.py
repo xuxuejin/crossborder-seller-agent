@@ -1,9 +1,11 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import EmailStr, Field, field_validator
+
+from app.schemas.base import BaseSchema
 
 
-class LoginIngestIn(BaseModel):
+class LoginIngestIn(BaseSchema):
     username: str = Field(min_length=1, max_length=20)
     password: str = Field(min_length=4, max_length=20)
     captcha_code: str = Field(min_length=4, max_length=8)
@@ -18,9 +20,7 @@ class LoginIngestIn(BaseModel):
         return cleaned
 
 
-class RegisterIngestIn(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
-
+class RegisterIngestIn(BaseSchema):
     username: str = Field(min_length=1, max_length=20)
     password: str = Field(min_length=4, max_length=20)
     email: EmailStr = Field(max_length=64)
@@ -31,6 +31,6 @@ class RegisterIngestIn(BaseModel):
         return v.lower()
 
 
-class TokenOut(BaseModel):
+class TokenOut(BaseSchema):
     access_token: str
     token_type: Literal["bearer"] = "bearer"

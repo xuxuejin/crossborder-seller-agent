@@ -1,11 +1,10 @@
-from pydantic import BaseModel, ConfigDict, EmailStr
+from pydantic import EmailStr
 
+from app.schemas.base import BaseSchema
 from app.utils.to_ts_ms import TimestampMs
 
 
-class UserBase(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
+class UserBase(BaseSchema):
     username: str
     email: EmailStr
 
