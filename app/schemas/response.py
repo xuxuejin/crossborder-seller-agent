@@ -1,13 +1,9 @@
-from typing import TypeVar
-
 from pydantic import BaseModel
 
-from app.core.codes import BizCode
-
-T = TypeVar("T")
+from app.core.response_codes import BizCode
 
 
 class ApiResponse[T](BaseModel):
-    code: BizCode
+    code: BizCode  # 这是业务响应码，不是 HTTP 状态码
     message: str
     data: T | None = None

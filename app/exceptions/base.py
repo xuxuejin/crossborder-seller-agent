@@ -2,7 +2,7 @@ from typing import Any
 
 from fastapi import status
 
-from app.core.codes import BizCode
+from app.core.response_codes import BizCode
 
 
 class AppError(Exception):

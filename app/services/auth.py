@@ -5,15 +5,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import DEFAULT_CAPTCHA_KEY_PREFIX
-from app.core.dependencies import JWTService
-from app.core.exceptions.auth import (
+from app.core.security import JWTService
+from app.exceptions.auth import (
     CaptchaError,
     InvalidCredentialsError,
     UserAlreadyExistsError,
 )
 from app.models.user import User
 from app.schemas.auth import LoginIngestIn, RegisterIngestIn
-from app.utils.captcha import Captcha
+from app.services.captcha import Captcha
 
 password_hash = PasswordHash.recommended()
 

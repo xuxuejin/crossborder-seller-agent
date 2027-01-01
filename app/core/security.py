@@ -5,10 +5,7 @@ import jwt
 from pydantic import BaseModel, ValidationError
 
 from app.config.settings import Settings
-
-
-class InvalidAccessTokenError(Exception):
-    """Access token 无效或过期。"""
+from app.exceptions.auth import InvalidAccessTokenError
 
 
 class AccessTokenClaims(BaseModel):

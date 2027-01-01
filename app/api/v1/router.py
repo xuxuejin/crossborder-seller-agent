@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 
+from app.api.dependencies.auth import get_current_claims
 from app.api.v1.endpoints import auth, captcha, products, user
-from app.core.dependencies import get_current_user
 
 api_router = APIRouter()
 
@@ -13,7 +13,7 @@ public_router.include_router(captcha.router)
 public_router.include_router(products.router)
 
 # 受保护路由：必须登录
-protected_router = APIRouter(dependencies=[Depends(get_current_user)])
+protected_router = APIRouter(dependencies=[Depends(get_current_claims)])
 
 protected_router.include_router(user.router)
 

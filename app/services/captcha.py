@@ -101,18 +101,8 @@ class Captcha:
 
         return captcha_id, base64_data
 
-    # async def verify_captcha(self, captcha_id, user_code):
-    #     stored_code = await self.store.get(f"{self.key_prefix}{captcha_id}")
-
-    #     if not stored_code:
-    #         return False
-
-    #     # 删掉验证码
-    #     await self.store.delete(f"{self.key_prefix}{captcha_id}")
-
-    #     return stored_code.upper() == user_code.upper()
-
     async def verify_captcha(self, captcha_id: str, user_code: str) -> bool:
+        # 直接使用 getdel 获取并删除
         stored_code = await self.store.getdel(f"{self.key_prefix}{captcha_id}")
 
         if stored_code is None:

@@ -1,14 +1,18 @@
 import logging
+from collections.abc import Mapping
 from contextlib import contextmanager
 from typing import Any, cast
 
-from fastapi import FastAPI, HTTPException, Request, status
+from fastapi import FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ExceptionHandler
 
 from app.core.logging import request_id_var
+from app.core.response_codes import BizCode
+from app.exceptions.base import AppError
 
 logger = logging.getLogger("app.error")
 
@@ -17,6 +21,7 @@ logger = logging.getLogger("app.error")
 def _bind_request_id(request: Request):
     request_id = getattr(request.state, "request_id", "-")
     token = request_id_var.set(request_id)
+
     try:
         yield request_id
     finally:
@@ -24,15 +29,61 @@ def _bind_request_id(request: Request):
 
 
 def _error_response(
-    request_id: str, *, status_code: int, code: int, message: str, data: Any = None
-):
+    request_id: str,
+    *,
+    status_code: int,
+    code: int,
+    message: str,
+    data: Any = None,
+    headers: Mapping[str, str] | None = None,
+) -> JSONResponse:
+    response_headers = {
+        "X-Request-ID": request_id,
+        **(headers or {}),
+    }
+
     return JSONResponse(
         status_code=status_code,
-        content={"code": code, "message": message, "data": data},
-        headers={"X-Request-ID": request_id},
+        content=jsonable_encoder(
+            {
+                "code": code,
+                "message": message,
+                "data": data,
+            }
+        ),
+        headers=response_headers,
     )
 
 
+# 业务异常处理
+async def app_exception_handler(
+    request: Request,
+    exc: AppError,
+) -> JSONResponse:
+    with _bind_request_id(request) as request_id:
+        logger.warning(
+            "application error",
+            extra={
+                "extra_data": {
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status_code": exc.status_code,
+                    "code": exc.code,
+                    "error": type(exc).__name__,
+                }
+            },
+        )
+
+        return _error_response(
+            request_id,
+            status_code=exc.status_code,
+            code=exc.code,
+            message=exc.message,
+            data=exc.data,
+        )
+
+
+# 请求参数校验异常
 async def validation_exception_handler(
     request: Request,
     exc: RequestValidationError,
@@ -53,25 +104,47 @@ async def validation_exception_handler(
                 "extra_data": {
                     "method": request.method,
                     "path": request.url.path,
-                    "status_code": status.HTTP_422_UNPROCESSABLE_ENTITY,
                     "errors": errors,
                 }
             },
         )
+
         return _error_response(
             request_id,
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            code=42200,
+            code=BizCode.INVALID_PARAMS,
             message="请求参数校验失败",
             data=errors,
         )
 
 
+# HTTP 异常处理
+HTTP_BIZ_CODE_MAP = {
+    status.HTTP_400_BAD_REQUEST: BizCode.INVALID_PARAMS,
+    status.HTTP_401_UNAUTHORIZED: BizCode.TOKEN_INVALID,
+    status.HTTP_403_FORBIDDEN: BizCode.PERMISSION_DENIED,
+    status.HTTP_404_NOT_FOUND: BizCode.RESOURCE_NOT_FOUND
+    if hasattr(BizCode, "RESOURCE_NOT_FOUND")
+    else BizCode.INVALID_PARAMS,
+    status.HTTP_405_METHOD_NOT_ALLOWED: BizCode.INVALID_PARAMS,
+    status.HTTP_409_CONFLICT: BizCode.RESOURCE_CONFLICT
+    if hasattr(BizCode, "RESOURCE_CONFLICT")
+    else BizCode.INVALID_PARAMS,
+    status.HTTP_422_UNPROCESSABLE_ENTITY: BizCode.INVALID_PARAMS,
+    status.HTTP_429_TOO_MANY_REQUESTS: BizCode.REQUEST_TOO_FREQUENT,
+}
+
+
 async def http_exception_handler(
     request: Request,
-    exc: HTTPException | StarletteHTTPException,
+    exc: StarletteHTTPException,
 ) -> JSONResponse:
     message = exc.detail if isinstance(exc.detail, str) and exc.detail else "请求失败"
+
+    code = HTTP_BIZ_CODE_MAP.get(
+        exc.status_code,
+        BizCode.INTERNAL_ERROR if exc.status_code >= 500 else BizCode.INVALID_PARAMS,
+    )
 
     with _bind_request_id(request) as request_id:
         logger.warning(
@@ -85,16 +158,22 @@ async def http_exception_handler(
                 }
             },
         )
+
         return _error_response(
             request_id,
             status_code=exc.status_code,
-            code=exc.status_code,
+            code=code,
             message=message,
             data=None if isinstance(exc.detail, str) else exc.detail,
+            headers=exc.headers,
         )
 
 
-async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+# 未预期异常兜底
+async def unhandled_exception_handler(
+    request: Request,
+    exc: Exception,
+) -> JSONResponse:
     with _bind_request_id(request) as request_id:
         logger.error(
             "unhandled application exception",
@@ -107,23 +186,33 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
                 }
             },
         )
+
         return _error_response(
             request_id,
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            message="Internal server error",
-            data=None,
+            code=BizCode.INTERNAL_ERROR,
+            message="服务器内部错误",
         )
 
 
 def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(
-        RequestValidationError, cast(ExceptionHandler, validation_exception_handler)
+        AppError,
+        cast(ExceptionHandler, app_exception_handler),
     )
+
     app.add_exception_handler(
-        HTTPException, cast(ExceptionHandler, http_exception_handler)
+        RequestValidationError,
+        cast(ExceptionHandler, validation_exception_handler),
     )
+
+    # StarletteHTTPException 是 FastAPI HTTPException 的父类
     app.add_exception_handler(
-        StarletteHTTPException, cast(ExceptionHandler, http_exception_handler)
+        StarletteHTTPException,
+        cast(ExceptionHandler, http_exception_handler),
     )
-    app.add_exception_handler(Exception, unhandled_exception_handler)
+
+    app.add_exception_handler(
+        Exception,
+        cast(ExceptionHandler, unhandled_exception_handler),
+    )

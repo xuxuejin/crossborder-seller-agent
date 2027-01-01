@@ -3,11 +3,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import health, v1
 from app.config.settings import Settings, get_settings
-from app.core.exceptions.handlers import register_exception_handlers
 from app.core.lifespan import build_lifespan
 from app.core.logging import setup_logging
 from app.core.security import JWTService
-from app.middleware.logging_mw import RequestLoggingMiddleware
+from app.exceptions.handlers import register_exception_handlers
+from app.middleware.request_logging import RequestLoggingMiddleware
 
 
 def create_app(app_settings: Settings | None = None) -> FastAPI:
@@ -24,7 +24,7 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
         debug=settings.debug,
         lifespan=build_lifespan(settings),
     )
-    app.state.settings = settings
+    # app.state.settings = settings
     app.state.jwt_service = JWTService(settings)
 
     if settings.cors_origins:

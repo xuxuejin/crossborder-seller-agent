@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions.products import SourceItemAlreadyExistsError
+from app.exceptions.products import SourceItemAlreadyExistsError
 from app.models.product import SourceItem
 from app.schemas.product import ProductIngestIn
 

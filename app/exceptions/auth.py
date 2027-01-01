@@ -1,7 +1,7 @@
 from fastapi import status
 
-from app.core.codes import BizCode
-from app.core.exceptions.base import AppError
+from app.core.response_codes import BizCode
+from app.exceptions.base import AppError
 
 
 class CaptchaError(AppError):

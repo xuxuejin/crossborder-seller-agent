@@ -17,7 +17,7 @@ JWTDep = Annotated[JWTService, Depends(get_jwt_service)]
 CredentialsDep = Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)]
 
 
-async def get_current_user(
+async def get_current_claims(
     credentials: CredentialsDep,
     jwt_service: JWTDep,
 ):
@@ -40,7 +40,7 @@ async def get_current_user(
     return claims
 
 
-CurrentUserDep = Annotated[
+TokenClaimsDep = Annotated[
     AccessTokenClaims,
-    Depends(get_current_user),
+    Depends(get_current_claims),
 ]
